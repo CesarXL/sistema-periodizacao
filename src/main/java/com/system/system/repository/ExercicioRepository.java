@@ -10,13 +10,16 @@ import java.util.UUID;
 
 @Repository
 public interface ExercicioRepository extends JpaRepository<Exercicio, UUID> {
+
+    Optional<Exercicio> findByNomeAndUsuarioIsNull(String nome);
+
     Optional<Exercicio> findByNomeAndUsuario_IdUsuario(
             String nome,
             UUID idUsuario
             // Busca exercício pelo nome, pertencente a determinado usuário
     );
-    List<Exercicio> findByUsuarioIsNull(); //busca os exercicios globais
-    List<Exercicio> findByUsuario_IdUsuario(UUID idUsuario); //busca os exercicios pertencentes a um usuario
+
+    List<Exercicio> findByUsuario_IdUsuarioOrUsuarioIsNull(UUID idUsuario);
 
     boolean existsByNomeAndUsuarioIsNull(String nome); // Verifica se já existe um exercício global com esse nome
     boolean existsByNomeAndUsuario_IdUsuario(

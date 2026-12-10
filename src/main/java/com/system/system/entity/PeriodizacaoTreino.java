@@ -11,7 +11,15 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
-@Table(name = "periodizacao_treino")
+@Table(
+        name = "periodizacao_treino",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_periodizacao_data",
+                        columnNames = {"id_periodizacao", "data_treino"}
+                )
+        }
+)
 @Getter
 @Setter
 @AllArgsConstructor

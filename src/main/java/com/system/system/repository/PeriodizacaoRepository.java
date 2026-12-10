@@ -10,7 +10,7 @@ import java.util.UUID;
 
 @Repository
 public interface PeriodizacaoRepository extends JpaRepository<Periodizacao, UUID> {
-    Optional<Periodizacao> findByNomeAndUsuario(
+    Optional<Periodizacao> findByNomeAndUsuario_IdUsuario(
             String nome,
             UUID idUsuario
     );

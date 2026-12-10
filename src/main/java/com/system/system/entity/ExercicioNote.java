@@ -10,8 +10,9 @@ import lombok.Setter;
 import java.util.UUID;
 
 @Entity
-@Table(name = "exercicio_note", uniqueConstraints = {
-        @UniqueConstraint(
+@Table(name = "exercicio_note",
+        uniqueConstraints = {
+            @UniqueConstraint(
                 columnNames = {"id_periodizacao_treino", "id_exercio_treino"}
         )
 })

@@ -9,5 +9,10 @@ import java.util.UUID;
 
 @Repository
 public interface ExercicioTreinoRepository extends JpaRepository<ExercicioTreino, UUID> {
-    List<ExercicioTreino> findByTreino_IdTreino(UUID idTreino); // Busca todos os exercicios de um treino
+    List<ExercicioTreino> findByTreino_IdTreino(UUID idTreino); // Lista todos os exercicios de um treino
+
+    boolean existsByTreino_IdTreinoAndExercicio_IdExercicio(
+            UUID idTreino,
+            UUID idExercicio
+    );
 }

@@ -1,16 +1,22 @@
 package com.system.system.service;
 
-import com.system.system.entity.Treino;
+import com.system.system.dto.request.TreinoRequestDTO;
+import com.system.system.dto.response.TreinoResponseDTO;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 public interface TreinoService {
-    Optional<Treino> buscarTreinoPorNome(String nome, UUID idUsuario);
-    Optional<Treino> buscarTreinoPorId(UUID id);
-    List<Treino> listarTreinosPorUsuario(UUID idUsuario);
-    Treino cadastrarTreino(Treino treino);
-    Treino atualizarTreino(Treino treino);
+
+    TreinoResponseDTO buscarTreinoPorNome(String nome, UUID idUsuario);
+
+    TreinoResponseDTO buscarTreinoPorId(UUID id);
+
+    List<TreinoResponseDTO> listarTreinosPorUsuario(UUID idUsuario);
+
+    TreinoResponseDTO cadastrarTreino(TreinoRequestDTO dto);
+
+    TreinoResponseDTO atualizarTreino(UUID idTreino, TreinoRequestDTO dto);
+
     void excluirTreino(UUID idTreino);
 }

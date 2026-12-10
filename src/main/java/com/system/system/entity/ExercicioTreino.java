@@ -1,6 +1,7 @@
 package com.system.system.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Positive;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -8,8 +9,16 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.util.UUID;
+
 @Entity
-@Table(name = "exercicio_treino")
+@Table(name = "exercicio_treino",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_exercicio_treino",
+                        columnNames = {"id_treino", "id_exercicio"}
+                )
+        }
+)
 @Getter
 @Setter
 @AllArgsConstructor
@@ -20,12 +29,15 @@ public class ExercicioTreino {
     @Column(name = "id_exercicio_treino")
     private UUID idExercicioTreino;
 
+    @Positive
     @Column(nullable = false)
     private int series;
 
+    @Positive
     @Column(nullable = false)
     private int repeticoes;
 
+    @Column(precision = 7, scale = 2)
     private BigDecimal carga;
 
     @ManyToOne
