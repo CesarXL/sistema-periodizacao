@@ -1,0 +1,32 @@
+
+.header-logout {
+  background: transparent;
+  border: 1px solid #29415d;
+  color: #8da6c2;
+  padding: 7px 12px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.header-logout:hover {
+  color: #ff7777;
+  border-color: #ff7777;
+  background: rgba(255, 70, 70, 0.08);
+}
+
+.user-info strong {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-info span {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
