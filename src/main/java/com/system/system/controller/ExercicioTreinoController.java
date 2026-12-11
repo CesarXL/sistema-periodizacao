@@ -2,7 +2,6 @@ package com.system.system.controller;
 
 import com.system.system.dto.request.ExercicioTreinoRequestDTO;
 import com.system.system.dto.response.ExercicioTreinoResponseDTO;
-import com.system.system.service.ExercicioService;
 import com.system.system.service.ExercicioTreinoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -48,7 +47,7 @@ public class ExercicioTreinoController {
     }
 
     @DeleteMapping("/exercicios/{idExercicioTreino}")
-    public ResponseEntity<ExercicioTreinoResponseDTO> removerExercicio(
+    public ResponseEntity<Void> removerExercicio(
             @PathVariable UUID idExercicioTreino) {
 
         exercicioTreinoService.removerExercicio(idExercicioTreino);

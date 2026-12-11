@@ -1,4 +1,3 @@
-
 package com.system.system.controller;
 
 import com.system.system.dto.request.AlterarSenhaRequestDTO;
@@ -6,15 +5,11 @@ import com.system.system.dto.request.UsuarioRequestDTO;
 import com.system.system.dto.request.UsuarioUpdateDTO;
 import com.system.system.dto.response.UsuarioResponseDTO;
 import com.system.system.service.UsuarioService;
-
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/usuarios")
@@ -31,49 +26,36 @@ public class UsuarioController {
                 .body(usuarioService.cadastrarUsuario(dto));
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<UsuarioResponseDTO> buscarUsuarioPorId(
-            @PathVariable UUID id) {
+    @GetMapping("/me")
+    public ResponseEntity<UsuarioResponseDTO> buscarMeuUsuario() {
 
         return ResponseEntity.ok(
-                usuarioService.buscarUsuarioPorId(id)
+                usuarioService.buscarMeuUsuario()
         );
     }
 
-    @GetMapping("/email/{email}")
-    public ResponseEntity<UsuarioResponseDTO> buscarUsuarioPorEmail(
-            @PathVariable String email) {
-
-        return ResponseEntity.ok(
-                usuarioService.buscarUsuarioPorEmail(email)
-        );
-    }
-
-    @PutMapping("/{id}")
-    public ResponseEntity<UsuarioResponseDTO> atualizarUsuario(
-            @PathVariable UUID id,
+    @PutMapping("/me")
+    public ResponseEntity<UsuarioResponseDTO> atualizarMeuUsuario(
             @Valid @RequestBody UsuarioUpdateDTO dto) {
 
         return ResponseEntity.ok(
-                usuarioService.atualizarUsuario(id, dto)
+                usuarioService.atualizarMeuUsuario(dto)
         );
     }
 
-    @PutMapping("/{idUsuario}/senha")
-    public ResponseEntity<Void> alterarSenha(
-            @PathVariable UUID idUsuario,
+    @PutMapping("/me/senha")
+    public ResponseEntity<Void> alterarMinhaSenha(
             @Valid @RequestBody AlterarSenhaRequestDTO dto) {
 
-        usuarioService.alterarSenha(idUsuario, dto);
+        usuarioService.alterarMinhaSenha(dto);
 
         return ResponseEntity.noContent().build();
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deletarUsuario(
-            @PathVariable UUID id) {
+    @DeleteMapping("/me")
+    public ResponseEntity<Void> deletarMinhaConta() {
 
-        usuarioService.deletarUsuario(id);
+        usuarioService.deletarMinhaConta();
 
         return ResponseEntity.noContent().build();
     }

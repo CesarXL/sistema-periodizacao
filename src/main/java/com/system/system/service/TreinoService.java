@@ -8,11 +8,11 @@ import java.util.UUID;
 
 public interface TreinoService {
 
-    TreinoResponseDTO buscarTreinoPorNome(String nome, UUID idUsuario);
+    TreinoResponseDTO buscarTreinoPorNome(String nome);
 
-    TreinoResponseDTO buscarTreinoPorId(UUID id);
+    TreinoResponseDTO buscarTreinoPorId(UUID idTreino);
 
-    List<TreinoResponseDTO> listarTreinosPorUsuario(UUID idUsuario);
+    List<TreinoResponseDTO> listarMeusTreinos();
 
     TreinoResponseDTO cadastrarTreino(TreinoRequestDTO dto);
 

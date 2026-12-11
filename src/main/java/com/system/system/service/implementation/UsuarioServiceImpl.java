@@ -8,10 +8,9 @@ import com.system.system.entity.Usuario;
 import com.system.system.exception.ResourceAlreadyExistsException;
 import com.system.system.exception.ResourceNotFoundException;
 import com.system.system.repository.UsuarioRepository;
-
+import com.system.system.security.UsuarioAutenticadoService;
 import com.system.system.service.UsuarioService;
 import lombok.RequiredArgsConstructor;
-
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,29 +24,13 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final UsuarioAutenticadoService usuarioAutenticadoService;
 
     @Override
     @Transactional(readOnly = true)
-    public UsuarioResponseDTO buscarUsuarioPorId(UUID idUsuario) {
+    public UsuarioResponseDTO buscarMeuUsuario() {
 
-        Usuario usuario = usuarioRepository.findById(idUsuario)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Usuário não encontrado."
-                ));
-
-        return converterParaDTO(usuario);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public UsuarioResponseDTO buscarUsuarioPorEmail(String email) {
-
-        String emailNormalizado = normalizarEmail(email);
-
-        Usuario usuario = usuarioRepository.findByEmail(emailNormalizado)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Usuário não encontrado."
-                ));
+        Usuario usuario = buscarUsuarioAutenticado();
 
         return converterParaDTO(usuario);
     }
@@ -77,19 +60,14 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     @Override
     @Transactional
-    public UsuarioResponseDTO atualizarUsuario(
-            UUID idUsuario,
-            UsuarioUpdateDTO dto) {
+    public UsuarioResponseDTO atualizarMeuUsuario(UsuarioUpdateDTO dto) {
 
-        Usuario usuario = usuarioRepository.findById(idUsuario)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Usuário não encontrado."
-                ));
+        Usuario usuario = buscarUsuarioAutenticado();
 
         String email = normalizarEmail(dto.email());
 
         if (usuarioRepository.existsByEmailAndIdUsuarioNot(
-                email, idUsuario)) {
+                email, usuario.getIdUsuario())) {
 
             throw new ResourceAlreadyExistsException(
                     "Este email já está sendo utilizado por outro usuário."
@@ -104,14 +82,11 @@ public class UsuarioServiceImpl implements UsuarioService {
         return converterParaDTO(atualizado);
     }
 
-
     @Override
     @Transactional
-    public void alterarSenha(UUID idUsuario, AlterarSenhaRequestDTO dto) {
+    public void alterarMinhaSenha(AlterarSenhaRequestDTO dto) {
 
-        Usuario usuario = usuarioRepository.findById(idUsuario)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Usuário não encontrado!"));
+        Usuario usuario = buscarUsuarioAutenticado();
 
         if (!passwordEncoder.matches(dto.senhaAtual(), usuario.getSenha())) {
             throw new IllegalArgumentException("Senha atual incorreta!");
@@ -124,14 +99,22 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     @Override
     @Transactional
-    public void deletarUsuario(UUID idUsuario) {
+    public void deletarMinhaConta() {
 
-        Usuario usuario = usuarioRepository.findById(idUsuario)
+        Usuario usuario = buscarUsuarioAutenticado();
+
+        usuarioRepository.delete(usuario);
+    }
+
+    private Usuario buscarUsuarioAutenticado() {
+
+        UUID idUsuario =
+                usuarioAutenticadoService.getIdUsuarioAutenticado();
+
+        return usuarioRepository.findById(idUsuario)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Usuário não encontrado."
                 ));
-
-        usuarioRepository.delete(usuario);
     }
 
     private String normalizarEmail(String email) {

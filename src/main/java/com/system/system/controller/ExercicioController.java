@@ -29,12 +29,11 @@ public class ExercicioController {
         return ResponseEntity.status(HttpStatus.CREATED).body(resposta);
     }
 
-    @GetMapping("/usuario/{idUsuario}")
-    public ResponseEntity<List<ExercicioResponseDTO>> listarExercicios(
-            @PathVariable UUID idUsuario) {
+    @GetMapping
+    public ResponseEntity<List<ExercicioResponseDTO>> listarExercicios() {
 
         return ResponseEntity.ok(
-                exercicioService.listarExercicios(idUsuario)
+                exercicioService.listarExercicios()
         );
     }
 
@@ -47,13 +46,12 @@ public class ExercicioController {
         );
     }
 
-    @GetMapping("/usuario/{idUsuario}/nome")
+    @GetMapping("/usuario/nome")
     public ResponseEntity<ExercicioResponseDTO> buscarExercicioUsuarioPorNome(
-            @PathVariable UUID idUsuario,
             @RequestParam String nome) {
 
         return ResponseEntity.ok(
-                exercicioService.buscarExercicioUsuarioPorNome(nome, idUsuario)
+                exercicioService.buscarExercicioUsuarioPorNome(nome)
         );
     }
 

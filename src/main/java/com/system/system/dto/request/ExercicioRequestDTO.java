@@ -9,8 +9,5 @@ public record ExercicioRequestDTO(
         @NotBlank(message = "O nome do exercício é obrigatório")
         String nome,
 
-        String descricao,
-
-        UUID idUsuario
-
+        String descricao
 ) {}

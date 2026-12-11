@@ -11,9 +11,11 @@ import com.system.system.exception.ResourceNotFoundException;
 import com.system.system.repository.ExercicioNoteRepository;
 import com.system.system.repository.ExercicioTreinoRepository;
 import com.system.system.repository.PeriodizacaoTreinoRepository;
+import com.system.system.security.UsuarioAutenticadoService;
 import com.system.system.service.ExercicioNoteService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -25,24 +27,29 @@ public class ExercicioNoteServiceImpl implements ExercicioNoteService {
     private final ExercicioNoteRepository exercicioNoteRepository;
     private final PeriodizacaoTreinoRepository periodizacaoTreinoRepository;
     private final ExercicioTreinoRepository exercicioTreinoRepository;
+    private final UsuarioAutenticadoService usuarioAutenticadoService;
 
     @Override
+    @Transactional
     public ExercicioNoteResponseDTO criarAnotacao(ExercicioNoteRequestDTO dto) {
 
-        PeriodizacaoTreino periodizacaoTreino = periodizacaoTreinoRepository
-                .findById(dto.idPeriodizacaoTreino())
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Ocorrência do treino não encontrada!"
-                        ));
+        UUID idUsuario = usuarioAutenticadoService.getIdUsuarioAutenticado();
 
+        // Verifica se a ocorrência pertence ao usuário autenticado.
+        PeriodizacaoTreino periodizacaoTreino =
+                buscarOcorrenciaDoUsuario(dto.idPeriodizacaoTreino(), idUsuario);
+
+        // Verifica se o exercício está associado a um treino do usuário.
         ExercicioTreino exercicioTreino = exercicioTreinoRepository
-                .findById(dto.idExercicioTreino())
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Exercício do treino não encontrado!"
-                        ));
+                .findByIdExercicioTreinoAndTreino_Usuario_IdUsuario(
+                        dto.idExercicioTreino(),
+                        idUsuario
+                )
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Exercício do treino não encontrado!"
+                ));
 
+        // Verifica se o exercício pertence ao treino da ocorrência.
         if (!exercicioTreino.getTreino().getIdTreino()
                 .equals(periodizacaoTreino.getTreino().getIdTreino())) {
 
@@ -60,9 +67,11 @@ public class ExercicioNoteServiceImpl implements ExercicioNoteService {
         if (anotacaoExistente) {
             throw new ResourceAlreadyExistsException(
                     "Já existe uma anotação para este exercício!"
-            );        }
+            );
+        }
 
         ExercicioNote note = new ExercicioNote();
+
         note.setAnotacao(dto.anotacao());
         note.setIntensidade(dto.intensidade());
         note.setPeriodizacaoTreino(periodizacaoTreino);
@@ -70,70 +79,94 @@ public class ExercicioNoteServiceImpl implements ExercicioNoteService {
 
         ExercicioNote salvo = exercicioNoteRepository.save(note);
 
-        return new ExercicioNoteResponseDTO(
-                salvo.getIdNote(),
-                salvo.getAnotacao(),
-                salvo.getIntensidade(),
-                salvo.getPeriodizacaoTreino().getIdPeriodizacaoTreino(),
-                salvo.getExercicioTreino().getIdExercicioTreino()
-        );
+        return converterParaResponse(salvo);
     }
 
     @Override
-    public List<ExercicioNoteResponseDTO> listarAnotacoesPorTreino(UUID idPeriodizacaoTreino) {
+    @Transactional(readOnly = true)
+    public List<ExercicioNoteResponseDTO> listarAnotacoesPorTreino(
+            UUID idPeriodizacaoTreino) {
 
-        if (!periodizacaoTreinoRepository.existsById(idPeriodizacaoTreino)) {
-            throw new ResourceNotFoundException(
-                    "Ocorrência do treino não encontrada!"
-            );
-        }
+        UUID idUsuario = usuarioAutenticadoService.getIdUsuarioAutenticado();
+
+        // Verifica se a ocorrência pertence ao usuário.
+        buscarOcorrenciaDoUsuario(idPeriodizacaoTreino, idUsuario);
 
         return exercicioNoteRepository
-                .findByPeriodizacaoTreino_IdPeriodizacaoTreino(idPeriodizacaoTreino)
+                .findByPeriodizacaoTreino_IdPeriodizacaoTreinoAndPeriodizacaoTreino_Periodizacao_Usuario_IdUsuario(
+                        idPeriodizacaoTreino,
+                        idUsuario
+                )
                 .stream()
-                .map(note -> new ExercicioNoteResponseDTO(
-                        note.getIdNote(),
-                        note.getAnotacao(),
-                        note.getIntensidade(),
-                        note.getPeriodizacaoTreino().getIdPeriodizacaoTreino(),
-                        note.getExercicioTreino().getIdExercicioTreino()
-                ))
+                .map(this::converterParaResponse)
                 .toList();
     }
 
     @Override
+    @Transactional
     public ExercicioNoteResponseDTO atualizarAnotacao(
             UUID idNote,
             ExercicioNoteUpdateDTO dto) {
 
-        ExercicioNote note = exercicioNoteRepository.findById(idNote)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Anotação não encontrada!"
-                        ));
+        UUID idUsuario = usuarioAutenticadoService.getIdUsuarioAutenticado();
+
+        ExercicioNote note = buscarAnotacaoDoUsuario(idNote, idUsuario);
 
         note.setAnotacao(dto.anotacao());
         note.setIntensidade(dto.intensidade());
 
         ExercicioNote atualizado = exercicioNoteRepository.save(note);
 
-        return new ExercicioNoteResponseDTO(
-                atualizado.getIdNote(),
-                atualizado.getAnotacao(),
-                atualizado.getIntensidade(),
-                atualizado.getPeriodizacaoTreino().getIdPeriodizacaoTreino(),
-                atualizado.getExercicioTreino().getIdExercicioTreino()
-        );
+        return converterParaResponse(atualizado);
     }
 
     @Override
+    @Transactional
     public void excluirAnotacao(UUID idNote) {
-        ExercicioNote note = exercicioNoteRepository.findById(idNote)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Anotação não encontrada!"
-                        ));
+
+        UUID idUsuario = usuarioAutenticadoService.getIdUsuarioAutenticado();
+
+        ExercicioNote note = buscarAnotacaoDoUsuario(idNote, idUsuario);
 
         exercicioNoteRepository.delete(note);
+    }
+
+    private PeriodizacaoTreino buscarOcorrenciaDoUsuario(
+            UUID idPeriodizacaoTreino,
+            UUID idUsuario) {
+
+        return periodizacaoTreinoRepository
+                .findByIdPeriodizacaoTreinoAndPeriodizacao_Usuario_IdUsuario(
+                        idPeriodizacaoTreino,
+                        idUsuario
+                )
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Ocorrência do treino não encontrada!"
+                ));
+    }
+
+    private ExercicioNote buscarAnotacaoDoUsuario(
+            UUID idNote,
+            UUID idUsuario) {
+
+        return exercicioNoteRepository
+                .findByIdNoteAndPeriodizacaoTreino_Periodizacao_Usuario_IdUsuario(
+                        idNote,
+                        idUsuario
+                )
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Anotação não encontrada!"
+                ));
+    }
+
+    private ExercicioNoteResponseDTO converterParaResponse(ExercicioNote note) {
+
+        return new ExercicioNoteResponseDTO(
+                note.getIdNote(),
+                note.getAnotacao(),
+                note.getIntensidade(),
+                note.getPeriodizacaoTreino().getIdPeriodizacaoTreino(),
+                note.getExercicioTreino().getIdExercicioTreino()
+        );
     }
 }

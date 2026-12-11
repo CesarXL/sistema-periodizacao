@@ -13,9 +13,11 @@ import com.system.system.exception.ResourceNotFoundException;
 import com.system.system.repository.PeriodizacaoRepository;
 import com.system.system.repository.PeriodizacaoTreinoRepository;
 import com.system.system.repository.TreinoRepository;
+import com.system.system.security.UsuarioAutenticadoService;
 import com.system.system.service.PeriodizacaoTreinoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -24,72 +26,67 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
-public class PeriodizacaoTreinoServiceeImpl implements PeriodizacaoTreinoService {
+public class PeriodizacaoTreinoServiceImpl implements PeriodizacaoTreinoService {
 
     private final PeriodizacaoTreinoRepository periodizacaoTreinoRepository;
     private final PeriodizacaoRepository periodizacaoRepository;
     private final TreinoRepository treinoRepository;
+    private final UsuarioAutenticadoService usuarioAutenticadoService;
 
     @Override
-    public List<PeriodizacaoTreinoResponseDTO> listarTreinosPorPeriodizacao(UUID idPeriodizacao) {
+    @Transactional(readOnly = true)
+    public List<PeriodizacaoTreinoResponseDTO> listarTreinosPorPeriodizacao(
+            UUID idPeriodizacao) {
 
-        if (!periodizacaoRepository.existsById(idPeriodizacao)) {
-            throw new ResourceNotFoundException("Periodização não encontrada!");
-        }
+        UUID idUsuario = usuarioAutenticadoService.getIdUsuarioAutenticado();
+
+        buscarPeriodizacaoDoUsuario(idPeriodizacao, idUsuario);
 
         return periodizacaoTreinoRepository
-                .findByPeriodizacao_IdPeriodizacao(idPeriodizacao)
+                .findByPeriodizacao_IdPeriodizacaoAndPeriodizacao_Usuario_IdUsuario(
+                        idPeriodizacao, idUsuario
+                )
                 .stream()
-                .map(pt -> new PeriodizacaoTreinoResponseDTO(
-                        pt.getIdPeriodizacaoTreino(),
-                        pt.getDataTreino(),
-                        pt.getStatus(),
-                        pt.getPeriodizacao().getIdPeriodizacao(),
-                        pt.getTreino().getIdTreino()
-                ))
+                .map(this::converterParaResponse)
                 .toList();
     }
 
     @Override
-    public List<PeriodizacaoTreinoResponseDTO> listarOcorrenciasPorTreino(UUID idTreino) {
+    @Transactional(readOnly = true)
+    public List<PeriodizacaoTreinoResponseDTO> listarOcorrenciasPorTreino(
+            UUID idTreino) {
 
-        if (!treinoRepository.existsById(idTreino)) {
-            throw new ResourceNotFoundException("Treino não encontrado!");
-        }
+        UUID idUsuario = usuarioAutenticadoService.getIdUsuarioAutenticado();
+
+        buscarTreinoDoUsuario(idTreino, idUsuario);
 
         return periodizacaoTreinoRepository
-                .findByTreino_IdTreino(idTreino)
+                .findByTreino_IdTreinoAndPeriodizacao_Usuario_IdUsuario(
+                        idTreino, idUsuario
+                )
                 .stream()
-                .map(pt -> new PeriodizacaoTreinoResponseDTO(
-                        pt.getIdPeriodizacaoTreino(),
-                        pt.getDataTreino(),
-                        pt.getStatus(),
-                        pt.getPeriodizacao().getIdPeriodizacao(),
-                        pt.getTreino().getIdTreino()
-                ))
+                .map(this::converterParaResponse)
                 .toList();
     }
 
     @Override
+    @Transactional
     public PeriodizacaoTreinoResponseDTO adicionarTreinoNaPeriodizacao(
             PeriodizacaoTreinoRequestDTO dto) {
 
-        Periodizacao periodizacao =  periodizacaoRepository
-                .findById(dto.idPeriodizacao())
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Periodização não encontrada!"
-                        ));
+        UUID idUsuario = usuarioAutenticadoService.getIdUsuarioAutenticado();
 
-        Treino treino = treinoRepository
-                .findById(dto.idTreino())
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Treino não encontrado!"
-                        ));
+        Periodizacao periodizacao = buscarPeriodizacaoDoUsuario(
+                dto.idPeriodizacao(), idUsuario
+        );
+
+        Treino treino = buscarTreinoDoUsuario(
+                dto.idTreino(), idUsuario
+        );
 
         if (dto.dataTreino().isBefore(periodizacao.getDataInicio()) ||
                 dto.dataTreino().isAfter(periodizacao.getDataFim())) {
+
             throw new IllegalArgumentException(
                     "A data do treino está fora do período da periodização!"
             );
@@ -114,26 +111,26 @@ public class PeriodizacaoTreinoServiceeImpl implements PeriodizacaoTreinoService
         periodizacaoTreino.setPeriodizacao(periodizacao);
         periodizacaoTreino.setTreino(treino);
 
-        PeriodizacaoTreino salvo = periodizacaoTreinoRepository.save(periodizacaoTreino);
+        PeriodizacaoTreino salvo =
+                periodizacaoTreinoRepository.save(periodizacaoTreino);
 
-        return new PeriodizacaoTreinoResponseDTO(
-                salvo.getIdPeriodizacaoTreino(),
-                salvo.getDataTreino(),
-                salvo.getStatus(),
-                salvo.getPeriodizacao().getIdPeriodizacao(),
-                salvo.getTreino().getIdTreino()
-        );
+        return converterParaResponse(salvo);
     }
 
     @Override
+    @Transactional
     public PeriodizacaoTreinoResponseDTO atualizarStatus(
             UUID idPeriodizacaoTreino,
             PeriodizacaoTreinoStatusRequestDTO dto) {
 
-        PeriodizacaoTreino periodizacaoTreino = periodizacaoTreinoRepository
-                .findById(idPeriodizacaoTreino)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
+        UUID idUsuario = usuarioAutenticadoService.getIdUsuarioAutenticado();
+
+        PeriodizacaoTreino periodizacaoTreino =
+                periodizacaoTreinoRepository
+                        .findByIdPeriodizacaoTreinoAndPeriodizacao_Usuario_IdUsuario(
+                                idPeriodizacaoTreino, idUsuario
+                        )
+                        .orElseThrow(() -> new ResourceNotFoundException(
                                 "Ocorrência da periodização não encontrada!"
                         ));
 
@@ -142,27 +139,24 @@ public class PeriodizacaoTreinoServiceeImpl implements PeriodizacaoTreinoService
         PeriodizacaoTreino atualizado =
                 periodizacaoTreinoRepository.save(periodizacaoTreino);
 
-        return new PeriodizacaoTreinoResponseDTO(
-                atualizado.getIdPeriodizacaoTreino(),
-                atualizado.getDataTreino(),
-                atualizado.getStatus(),
-                atualizado.getPeriodizacao().getIdPeriodizacao(),
-                atualizado.getTreino().getIdTreino()
-        );
+        return converterParaResponse(atualizado);
     }
 
-
     @Override
-    public List<PeriodizacaoCalendarioResponseDTO> gerarCalendario(UUID idPeriodizacao) {
+    @Transactional(readOnly = true)
+    public List<PeriodizacaoCalendarioResponseDTO> gerarCalendario(
+            UUID idPeriodizacao) {
 
-        Periodizacao periodizacao = periodizacaoRepository.findById(idPeriodizacao)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Periodização não encontrada!"
-                        ));
+        UUID idUsuario = usuarioAutenticadoService.getIdUsuarioAutenticado();
+
+        Periodizacao periodizacao = buscarPeriodizacaoDoUsuario(
+                idPeriodizacao, idUsuario
+        );
 
         List<PeriodizacaoTreino> treinos = periodizacaoTreinoRepository
-                .findByPeriodizacao_IdPeriodizacaoOrderByDataTreinoAsc(idPeriodizacao);
+                .findByPeriodizacao_IdPeriodizacaoAndPeriodizacao_Usuario_IdUsuarioOrderByDataTreinoAsc(
+                        idPeriodizacao, idUsuario
+                );
 
         List<PeriodizacaoCalendarioResponseDTO> calendario = new ArrayList<>();
 
@@ -178,10 +172,13 @@ public class PeriodizacaoTreinoServiceeImpl implements PeriodizacaoTreinoService
                     .orElse(null);
 
             if (treinoDoDia == null) {
+
                 calendario.add(new PeriodizacaoCalendarioResponseDTO(
                         data, null, null, null, true
                 ));
+
             } else {
+
                 calendario.add(new PeriodizacaoCalendarioResponseDTO(
                         data,
                         treinoDoDia.getTreino().getIdTreino(),
@@ -193,5 +190,38 @@ public class PeriodizacaoTreinoServiceeImpl implements PeriodizacaoTreinoService
         }
 
         return calendario;
+    }
+
+    private Periodizacao buscarPeriodizacaoDoUsuario(
+            UUID idPeriodizacao, UUID idUsuario) {
+
+        return periodizacaoRepository
+                .findByIdPeriodizacaoAndUsuario_IdUsuario(
+                        idPeriodizacao, idUsuario
+                )
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Periodização não encontrada!"
+                ));
+    }
+
+    private Treino buscarTreinoDoUsuario(UUID idTreino, UUID idUsuario) {
+
+        return treinoRepository
+                .findByIdTreinoAndUsuario_IdUsuario(idTreino, idUsuario)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Treino não encontrado!"
+                ));
+    }
+
+    private PeriodizacaoTreinoResponseDTO converterParaResponse(
+            PeriodizacaoTreino pt) {
+
+        return new PeriodizacaoTreinoResponseDTO(
+                pt.getIdPeriodizacaoTreino(),
+                pt.getDataTreino(),
+                pt.getStatus(),
+                pt.getPeriodizacao().getIdPeriodizacao(),
+                pt.getTreino().getIdTreino()
+        );
     }
 }

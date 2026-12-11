@@ -7,6 +7,7 @@ import com.system.system.entity.Usuario;
 import com.system.system.exception.ResourceNotFoundException;
 import com.system.system.repository.TreinoRepository;
 import com.system.system.repository.UsuarioRepository;
+import com.system.system.security.UsuarioAutenticadoService;
 import com.system.system.service.TreinoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,10 +22,13 @@ public class TreinoServiceImpl implements TreinoService {
 
     private final TreinoRepository treinoRepository;
     private final UsuarioRepository usuarioRepository;
+    private final UsuarioAutenticadoService usuarioAutenticadoService;
 
     @Override
     @Transactional(readOnly = true)
-    public TreinoResponseDTO buscarTreinoPorNome(String nome, UUID idUsuario) {
+    public TreinoResponseDTO buscarTreinoPorNome(String nome) {
+
+        UUID idUsuario = usuarioAutenticadoService.getIdUsuarioAutenticado();
 
         Treino treino = treinoRepository
                 .findByNomeAndUsuario_IdUsuario(nome, idUsuario)
@@ -39,23 +43,16 @@ public class TreinoServiceImpl implements TreinoService {
     @Transactional(readOnly = true)
     public TreinoResponseDTO buscarTreinoPorId(UUID idTreino) {
 
-        Treino treino = treinoRepository.findById(idTreino)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Treino não encontrado."
-                ));
+        Treino treino = buscarTreinoDoUsuario(idTreino);
 
         return converterParaResponse(treino);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<TreinoResponseDTO> listarTreinosPorUsuario(UUID idUsuario) {
+    public List<TreinoResponseDTO> listarMeusTreinos() {
 
-        if (!usuarioRepository.existsById(idUsuario)) {
-            throw new ResourceNotFoundException(
-                    "Usuário não encontrado."
-            );
-        }
+        UUID idUsuario = usuarioAutenticadoService.getIdUsuarioAutenticado();
 
         return treinoRepository.findByUsuario_IdUsuario(idUsuario)
                 .stream()
@@ -67,7 +64,9 @@ public class TreinoServiceImpl implements TreinoService {
     @Transactional
     public TreinoResponseDTO cadastrarTreino(TreinoRequestDTO dto) {
 
-        Usuario usuario = usuarioRepository.findById(dto.idUsuario())
+        UUID idUsuario = usuarioAutenticadoService.getIdUsuarioAutenticado();
+
+        Usuario usuario = usuarioRepository.findById(idUsuario)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Usuário não encontrado."
                 ));
@@ -89,20 +88,11 @@ public class TreinoServiceImpl implements TreinoService {
     public TreinoResponseDTO atualizarTreino(
             UUID idTreino, TreinoRequestDTO dto) {
 
-        Treino treino = treinoRepository.findById(idTreino)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Treino não encontrado."
-                ));
-
-        Usuario usuario = usuarioRepository.findById(dto.idUsuario())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Usuário não encontrado."
-                ));
+        Treino treino = buscarTreinoDoUsuario(idTreino);
 
         treino.setNome(dto.nome().trim());
         treino.setCategoria(dto.categoria());
         treino.setCor(dto.cor());
-        treino.setUsuario(usuario);
 
         Treino treinoAtualizado = treinoRepository.save(treino);
 
@@ -113,12 +103,20 @@ public class TreinoServiceImpl implements TreinoService {
     @Transactional
     public void excluirTreino(UUID idTreino) {
 
-        Treino treino = treinoRepository.findById(idTreino)
+        Treino treino = buscarTreinoDoUsuario(idTreino);
+
+        treinoRepository.delete(treino);
+    }
+
+    private Treino buscarTreinoDoUsuario(UUID idTreino) {
+
+        UUID idUsuario = usuarioAutenticadoService.getIdUsuarioAutenticado();
+
+        return treinoRepository
+                .findByIdTreinoAndUsuario_IdUsuario(idTreino, idUsuario)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Treino não encontrado."
                 ));
-
-        treinoRepository.delete(treino);
     }
 
     private TreinoResponseDTO converterParaResponse(Treino treino) {

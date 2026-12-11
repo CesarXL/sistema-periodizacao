@@ -1,11 +1,9 @@
-
 package com.system.system.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
-import java.util.UUID;
 
 public record PeriodizacaoRequestDTO(
 
@@ -18,9 +16,6 @@ public record PeriodizacaoRequestDTO(
         LocalDate dataInicio,
 
         @NotNull(message = "A data de término é obrigatória")
-        LocalDate dataFim,
-
-        @NotNull(message = "O ID do usuário é obrigatório")
-        UUID idUsuario
+        LocalDate dataFim
 
 ) {}

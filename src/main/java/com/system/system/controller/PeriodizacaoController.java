@@ -20,11 +20,10 @@ public class PeriodizacaoController {
     private final PeriodizacaoService periodizacaoService;
 
     @GetMapping
-    public ResponseEntity<List<PeriodizacaoResponseDTO>> listarPorUsuario(
-            @RequestParam UUID idUsuario) {
+    public ResponseEntity<List<PeriodizacaoResponseDTO>> listarMinhasPeriodizacoes() {
 
         return ResponseEntity.ok(
-                periodizacaoService.listarPeriodizacoesPorUsuario(idUsuario)
+                periodizacaoService.listarMinhasPeriodizacoes()
         );
     }
 
@@ -39,10 +38,9 @@ public class PeriodizacaoController {
 
     @GetMapping("/buscar")
     public ResponseEntity<PeriodizacaoResponseDTO> buscarPorNome(
-            @RequestParam String nome,
-            @RequestParam UUID idUsuario) {
+            @RequestParam String nome) {
 
-        return periodizacaoService.buscarPeriodizacaoPorNome(nome, idUsuario)
+        return periodizacaoService.buscarPeriodizacaoPorNome(nome)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -72,6 +70,7 @@ public class PeriodizacaoController {
             @PathVariable UUID idPeriodizacao) {
 
         periodizacaoService.excluirPeriodizacao(idPeriodizacao);
+
         return ResponseEntity.noContent().build();
     }
 }

@@ -37,22 +37,20 @@ public class TreinoController {
         );
     }
 
-    @GetMapping("/usuario/{idUsuario}/nome")
+    @GetMapping("/nome")
     public ResponseEntity<TreinoResponseDTO> buscarTreinoPorNome(
-            @PathVariable UUID idUsuario,
             @RequestParam String nome) {
 
         return ResponseEntity.ok(
-                treinoService.buscarTreinoPorNome(nome, idUsuario)
+                treinoService.buscarTreinoPorNome(nome)
         );
     }
 
-    @GetMapping("/usuario/{idUsuario}")
-    public ResponseEntity<List<TreinoResponseDTO>> listarTreinosPorUsuario(
-            @PathVariable UUID idUsuario) {
+    @GetMapping
+    public ResponseEntity<List<TreinoResponseDTO>> listarMeusTreinos() {
 
         return ResponseEntity.ok(
-                treinoService.listarTreinosPorUsuario(idUsuario)
+                treinoService.listarMeusTreinos()
         );
     }
 

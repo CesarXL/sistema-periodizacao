@@ -14,9 +14,5 @@ public record TreinoRequestDTO(
         @NotNull(message = "A categoria é obrigatória")
         Categoria categoria,
 
-        String cor,
-
-        @NotNull(message = "O ID do usuário é obrigatório")
-        UUID idUsuario
-
+        String cor
 ) {}

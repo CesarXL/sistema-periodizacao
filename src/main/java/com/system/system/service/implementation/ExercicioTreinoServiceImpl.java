@@ -1,6 +1,5 @@
 package com.system.system.service.implementation;
 
-import com.system.system.dto.request.ExercicioRequestDTO;
 import com.system.system.dto.request.ExercicioTreinoRequestDTO;
 import com.system.system.dto.response.ExercicioTreinoResponseDTO;
 import com.system.system.entity.Exercicio;
@@ -11,9 +10,11 @@ import com.system.system.exception.ResourceNotFoundException;
 import com.system.system.repository.ExercicioRepository;
 import com.system.system.repository.ExercicioTreinoRepository;
 import com.system.system.repository.TreinoRepository;
+import com.system.system.security.UsuarioAutenticadoService;
 import com.system.system.service.ExercicioTreinoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -25,42 +26,46 @@ public class ExercicioTreinoServiceImpl implements ExercicioTreinoService {
     private final ExercicioTreinoRepository exercicioTreinoRepository;
     private final TreinoRepository treinoRepository;
     private final ExercicioRepository exercicioRepository;
+    private final UsuarioAutenticadoService usuarioAutenticadoService;
 
     @Override
+    @Transactional(readOnly = true)
     public List<ExercicioTreinoResponseDTO> listarExerciciosPorTreino(UUID idTreino) {
 
-        if (!treinoRepository.existsById(idTreino)) {
-            throw new ResourceNotFoundException("Treino não encontrado!");
-        }
+        UUID idUsuario = usuarioAutenticadoService.getIdUsuarioAutenticado();
+
+        buscarTreinoDoUsuario(idTreino, idUsuario);
 
         return exercicioTreinoRepository.findByTreino_IdTreino(idTreino)
                 .stream()
-                .map(et -> new ExercicioTreinoResponseDTO(
-                        et.getIdExercicioTreino(),
-                        et.getSeries(),
-                        et.getRepeticoes(),
-                        et.getCarga(),
-                        et.getExercicio().getIdExercicio(),
-                        et.getTreino().getIdTreino()
-                ))
+                .map(this::converterParaResponse)
                 .toList();
     }
 
     @Override
-    public ExercicioTreinoResponseDTO adicionarExercicio(ExercicioTreinoRequestDTO dto) {
+    @Transactional
+    public ExercicioTreinoResponseDTO adicionarExercicio(
+            ExercicioTreinoRequestDTO dto) {
 
-        Treino treino = treinoRepository.findById(dto.idTreino())
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Treino não encontrado!"
-                        ));
+        UUID idUsuario = usuarioAutenticadoService.getIdUsuarioAutenticado();
 
+        // Verifica se o treino pertence ao usuário autenticado.
+        Treino treino = buscarTreinoDoUsuario(dto.idTreino(), idUsuario);
+
+        // Busca o exercício.
         Exercicio exercicio = exercicioRepository.findById(dto.idExercicio())
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Exercício não encontrado!"
-                        ));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Exercício não encontrado!"
+                ));
 
+        // Permite exercícios globais ou pessoais do próprio usuário.
+        if (exercicio.getUsuario() != null &&
+                !exercicio.getUsuario().getIdUsuario().equals(idUsuario)) {
+
+            throw new ResourceNotFoundException("Exercício não encontrado!");
+        }
+
+        // Verifica se o exercício já está no treino.
         boolean exercicioJaAdicionado = exercicioTreinoRepository
                 .existsByTreino_IdTreinoAndExercicio_IdExercicio(
                         dto.idTreino(),
@@ -83,52 +88,75 @@ public class ExercicioTreinoServiceImpl implements ExercicioTreinoService {
 
         ExercicioTreino salvo = exercicioTreinoRepository.save(exercicioTreino);
 
-        return new ExercicioTreinoResponseDTO(
-                salvo.getIdExercicioTreino(),
-                salvo.getSeries(),
-                salvo.getRepeticoes(),
-                salvo.getCarga(),
-                salvo.getExercicio().getIdExercicio(),
-                salvo.getTreino().getIdTreino()
-        );
+        return converterParaResponse(salvo);
     }
 
     @Override
+    @Transactional
     public ExercicioTreinoResponseDTO alterarExercicio(
             UUID idExercicioTreino,
             ExercicioTreinoRequestDTO dto) {
 
-        ExercicioTreino exercicioTreino = exercicioTreinoRepository.findById(idExercicioTreino)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Exercício do treino não encontrado!"
-                        ));
+        UUID idUsuario = usuarioAutenticadoService.getIdUsuarioAutenticado();
+
+        ExercicioTreino exercicioTreino =
+                buscarAssociacaoDoUsuario(idExercicioTreino, idUsuario);
 
         exercicioTreino.setSeries(dto.series());
         exercicioTreino.setRepeticoes(dto.repeticoes());
         exercicioTreino.setCarga(dto.carga());
 
-        ExercicioTreino exercicioAtualizado = exercicioTreinoRepository.save(exercicioTreino);
+        ExercicioTreino atualizado =
+                exercicioTreinoRepository.save(exercicioTreino);
 
-        return new ExercicioTreinoResponseDTO(
-                exercicioAtualizado.getIdExercicioTreino(),
-                exercicioAtualizado.getSeries(),
-                exercicioAtualizado.getRepeticoes(),
-                exercicioAtualizado.getCarga(),
-                exercicioAtualizado.getExercicio().getIdExercicio(),
-                exercicioAtualizado.getTreino().getIdTreino()
-        );
+        return converterParaResponse(atualizado);
     }
 
     @Override
+    @Transactional
     public void removerExercicio(UUID idExercicioTreino) {
-        ExercicioTreino exercicioTreino = exercicioTreinoRepository.findById(idExercicioTreino)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Exercício do treino não encontrado!"
-                        ));
+
+        UUID idUsuario = usuarioAutenticadoService.getIdUsuarioAutenticado();
+
+        ExercicioTreino exercicioTreino =
+                buscarAssociacaoDoUsuario(idExercicioTreino, idUsuario);
 
         exercicioTreinoRepository.delete(exercicioTreino);
+    }
 
+    private Treino buscarTreinoDoUsuario(UUID idTreino, UUID idUsuario) {
+
+        return treinoRepository
+                .findByIdTreinoAndUsuario_IdUsuario(idTreino, idUsuario)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Treino não encontrado!"
+                ));
+    }
+
+    private ExercicioTreino buscarAssociacaoDoUsuario(
+            UUID idExercicioTreino,
+            UUID idUsuario) {
+
+        return exercicioTreinoRepository
+                .findByIdExercicioTreinoAndTreino_Usuario_IdUsuario(
+                        idExercicioTreino,
+                        idUsuario
+                )
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Exercício do treino não encontrado!"
+                ));
+    }
+
+    private ExercicioTreinoResponseDTO converterParaResponse(
+            ExercicioTreino exercicioTreino) {
+
+        return new ExercicioTreinoResponseDTO(
+                exercicioTreino.getIdExercicioTreino(),
+                exercicioTreino.getSeries(),
+                exercicioTreino.getRepeticoes(),
+                exercicioTreino.getCarga(),
+                exercicioTreino.getExercicio().getIdExercicio(),
+                exercicioTreino.getTreino().getIdTreino()
+        );
     }
 }

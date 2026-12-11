@@ -1,28 +1,37 @@
+
 package com.system.system.repository;
 
 import com.system.system.entity.PeriodizacaoTreino;
-import com.system.system.entity.Treino;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public interface PeriodizacaoTreinoRepository extends JpaRepository<PeriodizacaoTreino, UUID> {
-    // Busca todos os treinos de uma periodização
-    List<PeriodizacaoTreino> findByPeriodizacao_IdPeriodizacao(
-            UUID idPeriodizacao
+public interface PeriodizacaoTreinoRepository
+        extends JpaRepository<PeriodizacaoTreino, UUID> {
+
+    List<PeriodizacaoTreino> findByPeriodizacao_IdPeriodizacaoAndPeriodizacao_Usuario_IdUsuario(
+            UUID idPeriodizacao,
+            UUID idUsuario
     );
 
-    // Busca todas as ocorrências de um treino nas periodizações.
-    List<PeriodizacaoTreino> findByTreino_IdTreino(
-            UUID idTreino
+    List<PeriodizacaoTreino> findByTreino_IdTreinoAndPeriodizacao_Usuario_IdUsuario(
+            UUID idTreino,
+            UUID idUsuario
     );
 
-    List<PeriodizacaoTreino> findByPeriodizacao_IdPeriodizacaoOrderByDataTreinoAsc(
-            UUID idPeriodizacao
+    List<PeriodizacaoTreino> findByPeriodizacao_IdPeriodizacaoAndPeriodizacao_Usuario_IdUsuarioOrderByDataTreinoAsc(
+            UUID idPeriodizacao,
+            UUID idUsuario
+    );
+
+    Optional<PeriodizacaoTreino> findByIdPeriodizacaoTreinoAndPeriodizacao_Usuario_IdUsuario(
+            UUID idPeriodizacaoTreino,
+            UUID idUsuario
     );
 
     boolean existsByPeriodizacao_IdPeriodizacaoAndDataTreino(

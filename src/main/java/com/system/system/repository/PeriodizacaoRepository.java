@@ -1,3 +1,4 @@
+
 package com.system.system.repository;
 
 import com.system.system.entity.Periodizacao;
@@ -10,6 +11,7 @@ import java.util.UUID;
 
 @Repository
 public interface PeriodizacaoRepository extends JpaRepository<Periodizacao, UUID> {
+
     Optional<Periodizacao> findByNomeAndUsuario_IdUsuario(
             String nome,
             UUID idUsuario
@@ -22,4 +24,8 @@ public interface PeriodizacaoRepository extends JpaRepository<Periodizacao, UUID
 
     List<Periodizacao> findByUsuario_IdUsuario(UUID idUsuario);
 
+    Optional<Periodizacao> findByIdPeriodizacaoAndUsuario_IdUsuario(
+            UUID idPeriodizacao,
+            UUID idUsuario
+    );
 }

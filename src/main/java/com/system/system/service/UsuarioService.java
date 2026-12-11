@@ -6,24 +6,15 @@ import com.system.system.dto.request.UsuarioRequestDTO;
 import com.system.system.dto.request.UsuarioUpdateDTO;
 import com.system.system.dto.response.UsuarioResponseDTO;
 
-import java.util.UUID;
-
 public interface UsuarioService {
 
-    UsuarioResponseDTO buscarUsuarioPorId(UUID idUsuario);
-
-    UsuarioResponseDTO buscarUsuarioPorEmail(String email);
+    UsuarioResponseDTO buscarMeuUsuario();
 
     UsuarioResponseDTO cadastrarUsuario(UsuarioRequestDTO dto);
 
-    UsuarioResponseDTO atualizarUsuario(
-            UUID idUsuario,
-            UsuarioUpdateDTO dto
-    );
+    UsuarioResponseDTO atualizarMeuUsuario(UsuarioUpdateDTO dto);
 
+    void alterarMinhaSenha(AlterarSenhaRequestDTO dto);
 
-    void alterarSenha(UUID idUsuario, AlterarSenhaRequestDTO dto);
-
-
-    void deletarUsuario(UUID idUsuario);
+    void deletarMinhaConta();
 }
