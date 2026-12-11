@@ -1,0 +1,97 @@
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: #070c15;
+  color: #e9f4ff;
+  font-family: "Segoe UI", Arial, sans-serif;
+  min-width: 320px;
+}
+
+button {
+  font-family: inherit;
+}
+
+.app-layout {
+  min-height: 100vh;
+}
+
+.main-content {
+  margin-left: 250px;
+  min-height: 100vh;
+  background:
+    radial-gradient(
+      ellipse at 70% 0%,
+      rgba(20, 75, 140, 0.08),
+      transparent 50%
+    ),
+    #080e19;
+}
+
+@media (max-width: 800px) {
+  .sidebar {
+    width: 70px;
+    padding: 20px 8px;
+  }
+
+  .sidebar-logo {
+    justify-content: center;
+    padding: 0 0 35px;
+  }
+
+  .sidebar-logo > div:last-child,
+  .section-label,
+  .nav-item span,
+  .sidebar-bottom {
+    display: none;
+  }
+
+  .nav-item {
+    justify-content: center;
+    padding: 13px 0;
+  }
+
+  .main-content {
+    margin-left: 70px;
+  }
+
+  .header {
+    padding: 0 15px;
+  }
+
+  .header-breadcrumb {
+    font-size: 8px;
+    gap: 5px;
+  }
+
+  .user-info {
+    display: none;
+  }
+
+  .header-actions {
+    gap: 12px;
+  }
+
+  .header-user {
+    padding-left: 10px;
+  }
+}
+
+@media (max-width: 450px) {
+  .header-breadcrumb > span:first-child,
+  .breadcrumb-separator {
+    display: none;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .welcome-section h1 {
+    font-size: 21px;
+  }
+}
